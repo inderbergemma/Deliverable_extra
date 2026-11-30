@@ -23,7 +23,7 @@ t = sp.symbols("t", positive=True, real=True)
 x = sp.Function("x")(t)
 
 ode = sp.Eq(m * x.diff(t, 2) + k * x, 0)
-initial_conditions = {x.subs(t, 0): 1.5, x.diff(t).subs(t, 0): 0}
+initial_conditions = {x.subs(t, 0): sp.Rational(3, 2), x.diff(t).subs(t, 0): 0}
 
 solution = sp.dsolve(ode, x, ics=initial_conditions)
 print("x(t) =", solution.rhs)
@@ -33,7 +33,6 @@ x_exact_fn = sp.lambdify(t, solution.rhs, modules="numpy")
 omega0 = np.sqrt(k / m)       # rad/s
 f0 = omega0 / (2 * np.pi)     # Hz
 
-
 # Frequency-domain diagnosis (scipy.fft)
 
 t_num, raw_signal, clean_signal, fs = simulate_sensor(x_exact_fn)
@@ -42,16 +41,19 @@ N = len(raw_signal)
 freqs = rfftfreq(N, 1 / fs)
 amplitude = 2 / N * np.abs(rfft(raw_signal))
 
-# Sort the peaks by height and keep the two highest
+# find_peaks finds each peak only once. Plain argsort could pick two neighbouring points from the same peak, 
+# because 1.59 Hz falls between two frequency steps and spreads out a little (spectral leakage).
 peaks, _ = find_peaks(amplitude)
-two_highest = peaks[np.argsort(amplitude[peaks])[-2:]]
-f_peaks = np.sort(freqs[two_highest])
+two_highest = np.sort(peaks[np.argsort(amplitude[peaks])[-2:]])
+f_peaks = freqs[two_highest]
 
-print(f"\nDominant frequencies: {f_peaks[0]:.2f} Hz and {f_peaks[1]:.2f} Hz")
-print(f"Natural frequency f0 = {f0:.2f} Hz")
-print(f"Peak 1 matches f0: {abs(f_peaks[0] - f0) < fs / N}")
-print(f"Peak 2 ({f_peaks[1]:.0f} Hz) is the electrical interference")
+# Frequency step: the distance between the frequencies the FFT can show (0.2 Hz here). 
+# A peak matches if it is less than one step away from the expected frequency.
+df = fs / N
 
+print(f"Dominant frequencies: {f_peaks[0]:.2f} Hz and {f_peaks[1]:.2f} Hz")
+print(f"Peak 1 matches f0 = {f0:.2f} Hz: {abs(f_peaks[0] - f0) < df}")
+print(f"Peak 2 matches the 60 Hz interference: {abs(f_peaks[1] - 60) < df}")
 
 # Low-pass filtering and error reduction (scipy.signal)
 
@@ -63,9 +65,8 @@ recovered_signal = filtfilt(b, a, raw_signal)   # zero-phase: no time delay
 rmse_before = np.sqrt(np.mean((raw_signal - clean_signal) ** 2))
 rmse_after = np.sqrt(np.mean((recovered_signal - clean_signal) ** 2))
 
-print(f"\nRMSE before filtering: {rmse_before:.4f} m")
+print(f"RMSE before filtering: {rmse_before:.4f} m")
 print(f"RMSE after filtering:  {rmse_after:.4f} m")
-
 
 # Visualization
 
@@ -78,6 +79,9 @@ axes[0].set_ylabel("Displacement [m]")
 
 axes[1].plot(freqs, amplitude)
 axes[1].axvline(cutoff, color="black", linestyle="--", label="10 Hz cutoff")
+axes[1].plot(f_peaks, amplitude[two_highest], "o", color="red", label="Dominant peaks")
+for f, A in zip(f_peaks, amplitude[two_highest]):
+    axes[1].annotate(f"{f:.2f} Hz", (f, A), xytext=(6, 0), textcoords="offset points")
 axes[1].set_xlim(0, 100)
 axes[1].set_title("Amplitude spectrum")
 axes[1].set_xlabel("Frequency [Hz]")
