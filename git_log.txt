@@ -1,5 +1,7 @@
-* 33d4f6a - Emma Inderberg, 38 seconds ago : AI oppsummering
-* 34d10f3 - inderbergemma, 5 minutes ago : Add files via upload
-* 39eae58 - Emma Inderberg, 12 minutes ago : Python filen til oppgaven
-* 7c9384a - Emma Inderberg, 14 minutes ago : Oppgaven
-* 3e74218 - inderbergemma, 22 minutes ago : Initial commit
+* 3b3488e - Emma Inderberg, 87 seconds ago : Rettet versjon så den matcher notebooken
+* 5e90be5 - Emma Inderberg, 12 minutes ago : git log
+* 33d4f6a - Emma Inderberg, 13 minutes ago : AI oppsummering
+* 34d10f3 - inderbergemma, 18 minutes ago : Add files via upload
+* 39eae58 - Emma Inderberg, 25 minutes ago : Python filen til oppgaven
+* 7c9384a - Emma Inderberg, 26 minutes ago : Oppgaven
+* 3e74218 - inderbergemma, 35 minutes ago : Initial commit
